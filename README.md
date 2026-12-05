@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # GALERIKU — Galeri Foto, Flipbook & Studio Kolase
 
 GALERIKU adalah aplikasi galeri foto & video modern dengan dukungan album bertingkat, album privat berkode akses, Flipbook 3D bermusik latar (Web Audio API), Studio Kolase 50 template, editor foto cepat, sinkronisasi Google Drive 2-arah, dan dukungan PWA.
@@ -40,6 +39,3 @@ GALERIKU adalah aplikasi galeri foto & video modern dengan dukungan album bertin
 
 - Folder `data/` (database SQLite dan file unggahan) diabaikan oleh `.gitignore` agar tidak pernah ikut terunggah ke Git.
 - Pastikan `SESSION_SECRET` disetel permanen di produksi agar sesi dan tautan media bertanda tangan tidak hangus saat server restart.
-=======
-# GALERI-KAMERA
->>>>>>> 3c003a8571293adcab869fa9ed052b4a46d83098
