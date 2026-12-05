@@ -6,8 +6,8 @@ import { db, getAppSetting, recordActivityLog, setAppSetting, UPLOADS_DIR } from
 
 const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3';
-const ROOT_FOLDER_NAME = 'GALERIKU';
-const DRIVE_DB_MANIFEST_NAME = 'galeriku-db.json';
+const ROOT_FOLDER_NAME = 'GALERI KAMERA';
+const DRIVE_DB_MANIFEST_NAME = 'galerikamera-db.json';
 const DRIVE_ID_REGEX = /^[a-zA-Z0-9_-]{5,180}$/;
 
 const VALID_DRIVE_MIME_EXT: Record<string, string> = {
@@ -55,8 +55,8 @@ export function setDriveEncryptionSecret(secret: string): void {
 }
 
 function getCipherKey(): Buffer {
-  const base = driveEncryptionSecret || process.env.SESSION_SECRET || 'galeriku-drive-fallback-key';
-  return crypto.createHash('sha256').update(`galeriku-drive-v1:${base}`).digest();
+  const base = driveEncryptionSecret || process.env.SESSION_SECRET || 'GALERI KAMERA-drive-fallback-key';
+  return crypto.createHash('sha256').update(`galerikamera-drive-v1:${base}`).digest();
 }
 
 function encryptDriveSecret(plain: string): string {
@@ -248,13 +248,13 @@ async function refreshPersistentDriveTokenIfConfigured(): Promise<string | null>
     if (refreshToken.startsWith('ya29.')) {
       lastPersistentError =
         'Nilai GOOGLE_DRIVE_REFRESH_TOKEN tampak seperti Access Token (ya29...), bukan Refresh Token (1//...). Tukar menjadi Refresh Token di OAuth Playground atau kosongkan Secret ini dan masuk via Login Google Admin.';
-      console.warn('[GALERIKU Drive]', lastPersistentError);
+      console.warn('[GALERI KAMERA Drive]', lastPersistentError);
       return null;
     }
     if (refreshToken.startsWith('4/')) {
       lastPersistentError =
         'Nilai GOOGLE_DRIVE_REFRESH_TOKEN tampak seperti Authorization Code (4/...), bukan Refresh Token (1//...). Klik "Exchange authorization code for tokens" di OAuth Playground lalu salin Refresh Token.';
-      console.warn('[GALERIKU Drive]', lastPersistentError);
+      console.warn('[GALERI KAMERA Drive]', lastPersistentError);
       return null;
     }
 
@@ -282,7 +282,7 @@ async function refreshPersistentDriveTokenIfConfigured(): Promise<string | null>
         code === 'invalid_grant'
           ? 'Refresh Token Google Drive kedaluwarsa, dicabut, atau dibuat dengan Client ID/Secret berbeda (invalid_grant). Anda tetap dapat langsung masuk dengan tombol Login Google Admin di aplikasi, atau perbarui Secret GOOGLE_DRIVE_REFRESH_TOKEN.'
           : `Gagal menyegarkan token Google Drive (${code}${desc}). Periksa GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, dan GOOGLE_DRIVE_REFRESH_TOKEN.`;
-      console.warn('[GALERIKU Drive]', lastPersistentError);
+      console.warn('[GALERI KAMERA Drive]', lastPersistentError);
       return null;
     }
     const data = (await res.json()) as { access_token?: string; expires_in?: number };
@@ -342,7 +342,7 @@ export async function initPersistentServerDriveOnBoot(): Promise<void> {
       err instanceof Error
         ? err.message
         : 'Gagal menginisialisasi koneksi persisten Google Drive.';
-    console.warn('[GALERIKU Drive]', lastPersistentError);
+    console.warn('[GALERI KAMERA Drive]', lastPersistentError);
   }
 }
 
@@ -820,7 +820,7 @@ export async function uploadPhotoToAdminDriveOnServer(
       signal: AbortSignal.timeout(120_000),
     });
   } else {
-    const boundary = `galeriku_srv_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const boundary = `galerikamera_srv_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const prefix = Buffer.from(
       `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(
         metadata
@@ -1330,7 +1330,7 @@ export async function syncTwoWayWithGoogleDrive(actor?: {
     };
 
     try {
-      // 1. Pull unified workspace metadata manifest (galeriku-db.json) from Google Drive first
+      // 1. Pull unified workspace metadata manifest (galerikamera-db.json) from Google Drive first
       await pullManifestFromDrive(accessToken).catch(() => {});
 
       const pulled = await pullChangesFromDrive(accessToken);
@@ -1387,11 +1387,11 @@ export async function syncTwoWayWithGoogleDrive(actor?: {
   return twoWaySyncPromise;
 }
 
-// --- UNIFIED MASTER DATABASE MANIFEST (GALERIKU/galeriku-db.json) & ON-DEMAND MEDIA HYDRATION ---
+// --- UNIFIED MASTER DATABASE MANIFEST (GALERI KAMERA/galerikamera-db.json) & ON-DEMAND MEDIA HYDRATION ---
 
 interface DriveDatabaseManifest {
   version: 1;
-  app: 'GALERIKU';
+  app: 'GALERI KAMERA';
   updatedAt: string;
   settings: {
     allowMemberUploads: boolean;
@@ -1488,7 +1488,7 @@ export function buildWorkspaceManifestSnapshot(): DriveDatabaseManifest {
 
   return {
     version: 1,
-    app: 'GALERIKU',
+    app: 'GALERI KAMERA',
     updatedAt: new Date().toISOString(),
     settings: {
       allowMemberUploads: getAppSetting('allow_member_uploads') !== '0',
@@ -1535,7 +1535,7 @@ export function mergeWorkspaceManifestSnapshot(manifest: DriveDatabaseManifest):
   albumsMerged: number;
   photosMerged: number;
 } {
-  if (!manifest || manifest.app !== 'GALERIKU' || !Array.isArray(manifest.albums) || !Array.isArray(manifest.photos)) {
+  if (!manifest || manifest.app !== 'GALERI KAMERA' || !Array.isArray(manifest.albums) || !Array.isArray(manifest.photos)) {
     return { albumsMerged: 0, photosMerged: 0 };
   }
 
@@ -1736,12 +1736,12 @@ export async function pushManifestToDrive(explicitToken?: string): Promise<strin
     }
   }
 
-  const boundary = `galeriku_db_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  const boundary = `galerikamera_db_${Date.now()}_${Math.random().toString(36).slice(2)}`;
   const metadata = {
     name: DRIVE_DB_MANIFEST_NAME,
     parents: [rootId],
     mimeType: 'application/json',
-    description: 'Database metadata terpadu multi-pengguna GALERIKU',
+    description: 'Database metadata terpadu multi-pengguna GALERI KAMERA',
   };
   const body =
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}` +

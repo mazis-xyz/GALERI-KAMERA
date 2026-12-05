@@ -524,7 +524,7 @@ export function CreateAlbumModal({
                   Buat folder otomatis di Google Drive
                 </span>
                 <span className="block text-[11px] text-stone-500 dark:text-neutral-400">
-                  Disimpan ke folder GALERIKU/{selectedParentLabel ? `${selectedParentLabel}/` : ''}{name || 'Album'}
+                  Disimpan ke folder GALERI KAMERA/{selectedParentLabel ? `${selectedParentLabel}/` : ''}{name || 'Album'}
                 </span>
               </div>
             </label>

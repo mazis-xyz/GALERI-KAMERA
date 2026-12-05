@@ -152,7 +152,7 @@ export function GoogleDriveModal({
       const res = await testGoogleDriveConnection(googleAccessToken);
       setDiagnostic(res);
       setStatusMessage(
-        `Koneksi Google Drive aktif (${res.email || 'Akun terhubung'}). Folder "GALERIKU" siap digunakan.`
+        `Koneksi Google Drive aktif (${res.email || 'Akun terhubung'}). Folder "GALERI KAMERA" siap digunakan.`
       );
     } catch (err) {
       setDiagnostic(null);
@@ -214,7 +214,7 @@ export function GoogleDriveModal({
       });
       await onSyncComplete();
       if (res.albumsImported === 0 && res.photosImported === 0) {
-        setStatusMessage('Tidak ada folder/foto baru di folder GALERIKU Google Drive yang belum ada di galeri.');
+        setStatusMessage('Tidak ada folder/foto baru di folder GALERI KAMERA Google Drive yang belum ada di galeri.');
       } else {
         setStatusMessage(
           `Impor selesai: ${res.albumsImported} album dan ${res.photosImported} foto/video berhasil dipulihkan dari Google Drive.`
@@ -301,7 +301,7 @@ export function GoogleDriveModal({
                 Google Drive Auto-Sync
               </h2>
               <p className="text-[11px] text-stone-500 dark:text-neutral-400">
-                Simpan album & foto otomatis ke folder GALERIKU
+                Simpan album & foto otomatis ke folder GALERI KAMERA
               </p>
             </div>
           </div>
@@ -349,8 +349,8 @@ export function GoogleDriveModal({
             </div>
             <p className="text-[11px] leading-snug text-indigo-800 dark:text-indigo-300">
               Semua pengguna workspace otomatis terhubung ke satu database terpadu di folder{' '}
-              <span className="font-semibold">GALERIKU</span> (termasuk manifest{' '}
-              <code className="font-mono text-[10px]">galeriku-db.json</code>) milik Admin (
+              <span className="font-semibold">GALERI KAMERA</span> (termasuk manifest{' '}
+              <code className="font-mono text-[10px]">galerikamera-db.json</code>) milik Admin (
               {workspaceDriveStatus.adminEmail || 'Workspace'}). Semua foto &amp; album yang diunggah pengguna mana pun tersinkron otomatis.
             </p>
             <div className="grid grid-cols-3 gap-1.5 text-[11px]">
@@ -507,9 +507,9 @@ export function GoogleDriveModal({
               <p className="text-xs leading-relaxed text-stone-600 dark:text-neutral-400">
                 {workspaceDriveStatus?.connected
                   ? 'Anda tidak perlu menghubungkan akun Google pribadi. Semua foto & album yang dibuat di workspace otomatis tersimpan dan disinkronkan dua arah dengan Google Drive aplikasi.'
-                  : 'Setiap kali Admin menghubungkan Google Drive, folder dan berkas album di GALERIKU akan otomatis tersinkronisasi dua arah dengan folder '}
+                  : 'Setiap kali Admin menghubungkan Google Drive, folder dan berkas album di GALERI KAMERA akan otomatis tersinkronisasi dua arah dengan folder '}
                 {!workspaceDriveStatus?.connected && (
-                  <span className="font-semibold text-stone-800 dark:text-stone-200">GALERIKU</span>
+                  <span className="font-semibold text-stone-800 dark:text-stone-200">GALERI KAMERA</span>
                 )}
                 {!workspaceDriveStatus?.connected && ' di Google Drive.'}
               </p>

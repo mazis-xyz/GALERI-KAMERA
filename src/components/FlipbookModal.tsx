@@ -88,9 +88,9 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
   // Build ordered book pages
   const pages = useMemo<BookPage[]>(() => {
     const list: BookPage[] = [
-      { kind: 'cover', title: title || 'GALERIKU', count: photos.length, coverPhoto: photos[0] },
+      { kind: 'cover', title: title || 'GALERI KAMERA', count: photos.length, coverPhoto: photos[0] },
       ...photos.map((photo, idx) => ({ kind: 'photo' as const, photo, index: idx })),
-      { kind: 'back', title: title || 'GALERIKU' },
+      { kind: 'back', title: title || 'GALERI KAMERA' },
     ];
     return list;
   }, [photos, title]);
@@ -262,7 +262,7 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
           className={`relative flex h-full w-full flex-col items-center justify-between overflow-hidden rounded-r-xl rounded-l-sm bg-gradient-to-br ${theme.coverBg} p-6 sm:p-10 text-white shadow-2xl border border-white/15`}
         >
           <div className="w-full flex items-center justify-between text-[10px] uppercase tracking-[0.25em] text-white/60">
-            <span>GALERIKU</span>
+            <span>GALERI KAMERA</span>
             <span>EDISI FLIPBOOK</span>
           </div>
 
@@ -295,7 +295,7 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
           <p className="text-[11px] uppercase tracking-[0.25em] text-white/55">Tamat</p>
           <h3 className="mt-2 font-editorial text-2xl font-bold">{page.title}</h3>
           <p className="mt-2 text-xs text-white/70 max-w-xs">
-            Terima kasih telah membuka kenangan bersama GALERIKU Flipbook.
+            Terima kasih telah membuka kenangan bersama GALERI KAMERA Flipbook.
           </p>
           <button
             type="button"
@@ -348,7 +348,7 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
             </p>
           )}
           <div className="pt-1 flex items-center justify-between text-[10px] opacity-50">
-            <span>GALERIKU</span>
+            <span>GALERI KAMERA</span>
             <span className="font-mono">Halaman {page.index + 1}</span>
           </div>
         </div>
@@ -379,7 +379,7 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
       <div className="pt-safe bg-black/30 backdrop-blur-md border-b border-white/10">
         <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5">
           <div className="min-w-0">
-            <h2 className="truncate text-sm sm:text-base font-semibold">{title || 'GALERIKU Flipbook'}</h2>
+            <h2 className="truncate text-sm sm:text-base font-semibold">{title || 'GALERI KAMERA Flipbook'}</h2>
             <p className="text-[11px] text-white/60 truncate">
               Lembar {safeSpreadIdx + 1} / {spreads.length} · {photos.length} Foto
               {trackId !== 'off' && ` · ♪ ${activeTrack?.label}`}

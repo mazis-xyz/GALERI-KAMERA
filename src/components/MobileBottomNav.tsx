@@ -47,7 +47,7 @@ export function MobileBottomNav({
           }`}
         >
           <Images className="w-[18px] h-[18px]" />
-          <span className="truncate max-w-full px-0.5">Galeriku</span>
+          <span className="truncate max-w-full px-0.5">Galeri Kamera</span>
         </button>
 
         <button

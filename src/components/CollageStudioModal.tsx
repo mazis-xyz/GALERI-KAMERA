@@ -486,7 +486,7 @@ export function CollageStudioModal({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `galeriku-kolase-${selectedTemplate.id}-${exportSize.id}.png`;
+      a.download = `galerikamera-kolase-${selectedTemplate.id}-${exportSize.id}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -500,11 +500,11 @@ export function CollageStudioModal({
   const handleDirectShare = async () => {
     try {
       const blob = await renderExportBlob('image/jpeg');
-      const file = new File([blob], `galeriku-kolase-${exportSize.id}.jpg`, { type: 'image/jpeg' });
+      const file = new File([blob], `galerikamera-kolase-${exportSize.id}.jpg`, { type: 'image/jpeg' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: `${customHeader} — GALERIKU`,
-          text: 'Dibuat dengan Studio Kolase GALERIKU',
+          title: `${customHeader} — GALERI KAMERA`,
+          text: 'Dibuat dengan Studio Kolase GALERI KAMERA',
           files: [file],
         });
         setNotice('Berhasil membuka menu berbagi!');
@@ -584,7 +584,7 @@ export function CollageStudioModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Studio Kolase GALERIKU"
+      aria-label="Studio Kolase GALERI KAMERA"
       className="fixed inset-0 z-50 flex flex-col bg-stone-100 dark:bg-neutral-950 text-stone-900 dark:text-stone-100"
     >
       {/* Top Studio Header */}
@@ -602,7 +602,7 @@ export function CollageStudioModal({
             <div className="min-w-0">
               <h2 className="truncate text-sm sm:text-base font-bold flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-pink-500 shrink-0" />
-                Studio Kolase GALERIKU
+                Studio Kolase GALERI KAMERA
               </h2>
               <p className="hidden sm:block text-[11px] text-stone-500 dark:text-neutral-400 truncate">
                 50 Template Romantis · Geser & Zoom Foto · Siap Cetak & Share Sosmed

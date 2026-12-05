@@ -118,7 +118,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200/85 dark:border-neutral-800/85 bg-white/90 dark:bg-neutral-950/90 backdrop-blur-xl pt-safe">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6">
+      <div className="w-full px-3 sm:px-6 lg:px-8">
         <div className="flex h-12 sm:h-14 items-center justify-between gap-2">
           {/* Left: Brand & Primary Nav */}
           <div className="flex items-center gap-3 sm:gap-5 min-w-0">
@@ -131,7 +131,7 @@ export function Header({
                 <Camera className="w-4 h-4" />
               </span>
               <span className="font-editorial text-base sm:text-lg font-bold tracking-tight text-stone-900 dark:text-stone-100">
-                GALERIKU
+                GALERI KAMERA
               </span>
             </button>
 
@@ -146,7 +146,7 @@ export function Header({
                 }`}
               >
                 <Images className="w-3.5 h-3.5" />
-                <span>Galeriku</span>
+                <span>Galeri</span>
               </button>
               <button
                 type="button"

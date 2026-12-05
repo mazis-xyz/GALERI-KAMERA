@@ -22,8 +22,8 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'GALERIKU — Galeri Foto & Flipbook',
-        short_name: 'GALERIKU',
+        name: 'GALERI KAMERA — Galeri Foto & Flipbook',
+        short_name: 'GALERI KAMERA',
         description: 'Galeri foto modern dengan Flipbook interaktif, Kolase 50 template romantis, editor foto cepat, linimasa, dan berbagi via QR.',
         start_url: '/',
         scope: '/',
@@ -82,7 +82,7 @@ export default defineConfig({
             urlPattern: /\/samples\/.*\.(?:jpg|jpeg|png|webp)$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'galeriku-samples-cache',
+              cacheName: 'GALERI KAMERA-samples-cache',
               expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
@@ -99,7 +99,7 @@ export default defineConfig({
       },
     }),
     {
-      name: 'galeriku-pwa-no-hmr-send',
+      name: 'GALERI KAMERA-pwa-no-hmr-send',
       apply: 'serve',
       transformIndexHtml: {
         order: 'post',

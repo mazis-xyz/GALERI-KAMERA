@@ -1,5 +1,5 @@
 {
-  "name": "galeriku",
+  "name": "galerikamera",
   "private": true,
   "version": "2.0.0",
   "type": "module",
@@ -17,7 +17,7 @@
     "better-sqlite3": "^13.2.0",
     "body-parser": "^2.4.0",
     "express": "^5.3.0",
-    "firebase": "^13.4.0",
+    "firebase": "^9.14.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.87.0",
     "qrcode": "^1.5.4",
@@ -38,6 +38,6 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^1.1.0"
   }
 }

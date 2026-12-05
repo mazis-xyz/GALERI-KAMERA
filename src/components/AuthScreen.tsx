@@ -297,7 +297,7 @@ export function AuthScreen({
       setError(
         err instanceof Error
           ? err.message
-          : 'Gagal menyelesaikan login Google dengan server GALERIKU.'
+          : 'Gagal menyelesaikan login Google dengan server GALERI KAMERA.'
       );
     } finally {
       setGoogleBusy(false);
@@ -340,7 +340,7 @@ export function AuthScreen({
       </div>
 
       {/* Top Utility Bar */}
-      <header className="relative z-10 mx-auto w-full max-w-7xl px-3.5 sm:px-8 pt-2.5 sm:pt-4 pb-1 flex items-center justify-between gap-3">
+      <header className="relative z-10 w-full px-3.5 sm:px-8 pt-2.5 sm:pt-4 pb-1 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBackToLanding}
@@ -350,7 +350,7 @@ export function AuthScreen({
             <Camera className="w-4 h-4" />
           </span>
           <span className="font-editorial text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0">
-            GALERIKU
+            GALERI KAMERA
           </span>
         </button>
 
@@ -405,9 +405,9 @@ export function AuthScreen({
 
             <h1 className="font-editorial text-xl sm:text-[26px] font-bold tracking-tight text-stone-900 dark:text-white [text-wrap:balance]">
               {mode === 'login'
-                ? 'Masuk ke GALERIKU'
+                ? 'Masuk ke GALERI KAMERA'
                 : mode === 'register'
-                ? 'Daftar Akun GALERIKU'
+                ? 'Daftar Akun GALERI KAMERA'
                 : mode === 'forgot'
                 ? 'Lupa Kata Sandi'
                 : 'Atur Ulang Kata Sandi'}
@@ -416,7 +416,7 @@ export function AuthScreen({
               {mode === 'login'
                 ? 'Masukkan email dan kata sandi Anda untuk membuka koleksi album dan kenangan.'
                 : mode === 'register'
-                ? 'Buat akun baru untuk masuk ke Workspace GALERIKU dan berkolaborasi bersama.'
+                ? 'Buat akun baru untuk masuk ke Workspace GALERI KAMERA dan berkolaborasi bersama.'
                 : mode === 'forgot'
                 ? 'Masukkan email akun Anda untuk memulihkan akses kata sandi.'
                 : 'Masukkan kode pemulihan 8 karakter dari Admin dan kata sandi baru Anda.'}
@@ -688,7 +688,7 @@ export function AuthScreen({
       </main>
 
       {/* Bottom Bar: Active Album Slide Info & Legal Links */}
-      <footer className="relative z-10 mx-auto w-full max-w-7xl px-3.5 sm:px-8 pb-3 sm:pb-5 pt-1 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-stone-200">
+      <footer className="relative z-10 w-full px-3.5 sm:px-8 pb-3 sm:pb-5 pt-1 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-stone-200">
         {activeSlide ? (
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
             {slides.length > 1 && (
@@ -734,11 +734,11 @@ export function AuthScreen({
             </div>
           </div>
         ) : (
-          <span className="text-stone-300 truncate">GALERIKU · Galeri Pribadi Modern</span>
+          <span className="text-stone-300 truncate">GALERI KAMERA · Galeri Pribadi Modern</span>
         )}
 
         <div className="flex items-center gap-2 text-stone-300 shrink-0">
-          <span className="hidden sm:inline">© 2026 GALERIKU</span>
+          <span className="hidden sm:inline">© 2026 GALERI KAMERA by Moh Abdul Azis by Moh Abdul Azis</span>
           <span aria-hidden="true" className="hidden sm:inline">·</span>
           <a
             href="/privacy.html"

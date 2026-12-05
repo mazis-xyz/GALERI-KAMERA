@@ -67,7 +67,7 @@ export async function downloadPhotosAsZip(
   const objectUrl = URL.createObjectURL(zipBlob);
   const anchor = document.createElement('a');
   anchor.href = objectUrl;
-  anchor.download = `galeriku-pilihan-${dateTag}.zip`;
+  anchor.download = `galerikamera-pilihan-${dateTag}.zip`;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);

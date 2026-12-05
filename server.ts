@@ -68,16 +68,16 @@ const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toSt
 setDriveEncryptionSecret(SESSION_SECRET);
 const ADMIN_SETUP_TOKEN = (process.env.ADMIN_SETUP_TOKEN || '').trim() || crypto.randomBytes(16).toString('hex');
 const FIREBASE_PROJECT_ID =
-  (process.env.VITE_FIREBASE_PROJECT_ID || '').trim() || appletFirebaseProjectId || 'galeriku-acc61';
+  (process.env.VITE_FIREBASE_PROJECT_ID || '').trim() || appletFirebaseProjectId || 'galeri-kamera';
 
 if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
   console.warn(
-    '[GALERIKU] Peringatan: SESSION_SECRET belum diatur di environment produksi. Sesi login akan tereset jika server dimulai ulang.'
+    '[GALERI KAMERA] Peringatan: SESSION_SECRET belum diatur di environment produksi. Sesi login akan tereset jika server dimulai ulang.'
   );
 }
 
-const USER_COOKIE_NAME = 'galeriku_user';
-const ADMIN_COOKIE_NAME = 'galeriku_admin';
+const USER_COOKIE_NAME = 'galerikamera_user';
+const ADMIN_COOKIE_NAME = 'galerikamera_admin';
 
 const VALID_IMAGE_MIME_EXT: Record<string, string> = {
   'image/jpeg': '.jpg',
@@ -1245,7 +1245,7 @@ async function startServer() {
       return;
     }
 
-    if (req.headers['x-requested-with'] === 'GALERIKU') {
+    if (req.headers['x-requested-with'] === 'GALERI KAMERA') {
       next();
       return;
     }
@@ -3059,6 +3059,55 @@ async function startServer() {
     res.sendFile(fullPath);
   });
 
+  // --- PUBLIC SHOWCASE (Landing Page & Login Slideshow) ---
+  app.get('/api/showcase', (_req, res) => {
+    const blockedAlbumIds = getInaccessibleAlbumIds(false, new Set());
+    const conditions: string[] = [
+      'p.deleted_at IS NULL',
+      '(p.album_id IS NULL OR a.deleted_at IS NULL)',
+      "p.media_type != 'video'",
+    ];
+    const params: unknown[] = [];
+
+    if (blockedAlbumIds.length > 0) {
+      const placeholders = blockedAlbumIds.map(() => '?').join(',');
+      conditions.push(`(p.album_id IS NULL OR p.album_id NOT IN (${placeholders}))`);
+      params.push(...blockedAlbumIds);
+    }
+
+    const whereSql = conditions.join(' AND ');
+    const countRow = db
+      .prepare(
+        `SELECT COUNT(*) as total
+         FROM photos p
+         LEFT JOIN albums a ON a.id = p.album_id
+         WHERE ${whereSql}`
+      )
+      .get(...params) as { total: number };
+
+    const albumCountRow = db
+      .prepare('SELECT COUNT(*) as total FROM albums WHERE deleted_at IS NULL AND is_private = 0')
+      .get() as { total: number };
+
+    const rows = db
+      .prepare(
+        `SELECT p.*, a.name as album_name, u.name as uploaded_by_name
+         FROM photos p
+         LEFT JOIN albums a ON a.id = p.album_id
+         LEFT JOIN users u ON u.id = p.uploaded_by
+         WHERE ${whereSql}
+         ORDER BY COALESCE(p.taken_at, p.created_at) DESC, p.created_at DESC
+         LIMIT 12`
+      )
+      .all(...params) as PhotoRow[];
+
+    res.json({
+      photos: rows.map((row) => serializePhoto(row, undefined, { isAdmin: false, canDownload: false, canEdit: false })),
+      totalPhotos: countRow.total,
+      totalAlbums: albumCountRow.total,
+    });
+  });
+
   // --- PHOTOS ---
   app.get('/api/photos', (req, res) => {
     const isAdmin = isAdminRequest(req);
@@ -3815,7 +3864,7 @@ async function startServer() {
 
     res.json({
       exportedAt: new Date().toISOString(),
-      app: 'GALERIKU',
+      app: 'GALERI KAMERA',
       albums: albums.map((a) => serializeAlbum(a, true, new Set())),
       photos: photos.map((p) => serializePhoto(p)),
     });
@@ -4173,7 +4222,7 @@ async function startServer() {
         res.status(400).json({ error: 'Format JSON permintaan tidak valid.' });
         return;
       }
-      console.error('[GALERIKU API Error]', err);
+      console.error('[GALERI KAMERA API Error]', err);
       res.status(status >= 400 && status < 600 ? status : 500).json({
         error: 'Terjadi kesalahan internal pada server.',
       });
@@ -4257,14 +4306,14 @@ async function startServer() {
       const prevPort = activePort;
       activePort += 1;
       console.warn(
-        `[GALERIKU] Port ${prevPort} sedang digunakan, mencoba menjalankan di port ${activePort}...`
+        `[GALERI KAMERA] Port ${prevPort} sedang digunakan, mencoba menjalankan di port ${activePort}...`
       );
       httpServer.listen(activePort, '0.0.0.0');
       return;
     }
     if (err.code === 'EADDRINUSE') {
       console.error(
-        `[GALERIKU] Port ${activePort} sudah digunakan proses lain. Tutup server sebelumnya atau jalankan dengan PORT=${activePort + 1}.`
+        `[GALERI KAMERA] Port ${activePort} sudah digunakan proses lain. Tutup server sebelumnya atau jalankan dengan PORT=${activePort + 1}.`
       );
       process.exit(1);
     }
@@ -4272,9 +4321,9 @@ async function startServer() {
   });
 
   httpServer.listen(activePort, '0.0.0.0', () => {
-    console.log(`GALERIKU server running on http://localhost:${activePort}`);
+    console.log(`GALERI KAMERA server running on http://localhost:${activePort}`);
     if (!hasConfiguredAdminPin() && (process.env.NODE_ENV === 'production' || process.env.ADMIN_SETUP_TOKEN)) {
-      console.log(`[GALERIKU] Bootstrap Admin Setup Token (sekali pakai): ${ADMIN_SETUP_TOKEN}`);
+      console.log(`[GALERI KAMERA] Bootstrap Admin Setup Token (sekali pakai): ${ADMIN_SETUP_TOKEN}`);
     }
     setTimeout(cleanupOrphanUploads, 15_000).unref();
     orphanTimer = setInterval(cleanupOrphanUploads, 6 * 60 * 60 * 1000);
@@ -4293,7 +4342,7 @@ async function startServer() {
   });
 
   const gracefulShutdown = (signal: string) => {
-    console.log(`[GALERIKU] Menerima ${signal}, menutup server dengan aman...`);
+    console.log(`[GALERI KAMERA] Menerima ${signal}, menutup server dengan aman...`);
     if (orphanTimer) clearInterval(orphanTimer);
     if (driveSyncTimer) clearInterval(driveSyncTimer);
     for (const client of sseClients) {
@@ -4320,6 +4369,6 @@ async function startServer() {
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start GALERIKU server:', err);
+  console.error('Failed to start GALERI KAMERA server:', err);
   process.exit(1);
 });

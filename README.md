@@ -1,6 +1,6 @@
-# GALERIKU — Galeri Foto, Flipbook & Studio Kolase
+# GALERI KAMERA — Galeri Foto, Flipbook & Studio Kolase
 
-GALERIKU adalah aplikasi galeri foto & video modern dengan dukungan album bertingkat, album privat berkode akses, Flipbook 3D bermusik latar (Web Audio API), Studio Kolase 50 template, editor foto cepat, sinkronisasi Google Drive 2-arah, dan dukungan PWA.
+GALERI KAMERA adalah aplikasi galeri foto & video modern dengan dukungan album bertingkat, album privat berkode akses, Flipbook 3D bermusik latar (Web Audio API), Studio Kolase 50 template, editor foto cepat, sinkronisasi Google Drive 2-arah, dan dukungan PWA.
 
 ## Fitur Utama
 

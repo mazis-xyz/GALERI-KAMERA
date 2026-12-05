@@ -12,7 +12,7 @@ import { processMediaBeforeUpload } from './mediaUtils';
 
 const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3';
-const ROOT_FOLDER_NAME = 'GALERIKU';
+const ROOT_FOLDER_NAME = 'GALERI KAMERA';
 
 let cachedRootFolderId: string | null = null;
 const verifiedFolderCache = new Map<string, number>();
@@ -117,7 +117,7 @@ async function createDriveFolder(
   return created.id;
 }
 
-export async function ensureRootGalerikuFolder(accessToken: string): Promise<string> {
+export async function ensureRootGaleriKameraFolder(accessToken: string): Promise<string> {
   if (cachedRootFolderId) {
     const alive = await verifyFolderExists(cachedRootFolderId, accessToken);
     if (alive) return cachedRootFolderId;
@@ -141,7 +141,7 @@ export async function ensureAlbumDriveFolder(
   visited = new Set<string>()
 ): Promise<string> {
   if (visited.has(album.id)) {
-    return ensureRootGalerikuFolder(accessToken);
+    return ensureRootGaleriKameraFolder(accessToken);
   }
   visited.add(album.id);
 
@@ -156,10 +156,10 @@ export async function ensureAlbumDriveFolder(
     if (parentAlbum) {
       parentDriveId = await ensureAlbumDriveFolder(parentAlbum, allAlbums, accessToken, auth, visited);
     } else {
-      parentDriveId = await ensureRootGalerikuFolder(accessToken);
+      parentDriveId = await ensureRootGaleriKameraFolder(accessToken);
     }
   } else {
-    parentDriveId = await ensureRootGalerikuFolder(accessToken);
+    parentDriveId = await ensureRootGaleriKameraFolder(accessToken);
   }
 
   const existingFolderId = await findFolderByName(album.name, parentDriveId, accessToken);
@@ -184,7 +184,7 @@ export async function uploadBlobToGoogleDrive(params: {
     description: description || undefined,
   };
 
-  const boundary = `galeriku_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  const boundary = `galerikamera_${Date.now()}_${Math.random().toString(36).slice(2)}`;
   const metaPart = new Blob(
     [
       `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
@@ -239,10 +239,10 @@ export async function syncPhotoToGoogleDrive(params: {
     if (album) {
       targetFolderId = await ensureAlbumDriveFolder(album, allAlbums, accessToken, auth);
     } else {
-      targetFolderId = await ensureRootGalerikuFolder(accessToken);
+      targetFolderId = await ensureRootGaleriKameraFolder(accessToken);
     }
   } else {
-    targetFolderId = await ensureRootGalerikuFolder(accessToken);
+    targetFolderId = await ensureRootGaleriKameraFolder(accessToken);
   }
 
   let uploadBlob = params.blob;
@@ -299,7 +299,7 @@ export async function moveDriveFileToAlbum(params: {
   const { fileId, targetAlbum, allAlbums, accessToken, auth } = params;
   const targetFolderId = targetAlbum
     ? await ensureAlbumDriveFolder(targetAlbum, allAlbums, accessToken, auth)
-    : await ensureRootGalerikuFolder(accessToken);
+    : await ensureRootGaleriKameraFolder(accessToken);
 
   const meta = await driveJsonFetch<{ parents?: string[] }>(
     `${DRIVE_API_BASE}/files/${encodeURIComponent(fileId)}?fields=parents`,
@@ -421,8 +421,8 @@ export async function testGoogleDriveConnection(
     storageQuota?: { limit?: string; usage?: string };
   };
 
-  // 3. Ensure root GALERIKU folder is accessible/created
-  const rootFolderId = await ensureRootGalerikuFolder(accessToken);
+  // 3. Ensure root GALERI KAMERA folder is accessible/created
+  const rootFolderId = await ensureRootGaleriKameraFolder(accessToken);
 
   return {
     ok: true,
@@ -480,7 +480,7 @@ export async function importFromGoogleDrive(params: {
   onProgress?: (label: string, done: number, total: number) => void;
 }): Promise<{ albumsImported: number; photosImported: number }> {
   const { allAlbums, existingPhotos, accessToken, auth, onProgress } = params;
-  const rootId = await ensureRootGalerikuFolder(accessToken);
+  const rootId = await ensureRootGaleriKameraFolder(accessToken);
   const albumsCopy = allAlbums.map((a) => ({ ...a }));
 
   // Fetch all existing photos across pages to avoid duplicate imports even for large galleries (>200 items)
@@ -511,7 +511,7 @@ export async function importFromGoogleDrive(params: {
   const folderQueue: QueueFolder[] = [{ driveFolderId: rootId, localAlbumId: null }];
   const mediaQueue: Array<{ file: DriveListedFile; localAlbumId: string | null }> = [];
 
-  onProgress?.('Memindai folder GALERIKU di Google Drive...', 0, 1);
+  onProgress?.('Memindai folder GALERI KAMERA di Google Drive...', 0, 1);
 
   while (folderQueue.length > 0) {
     const current = folderQueue.shift()!;

@@ -113,7 +113,7 @@ async function withFallback<T>(
     // Once Node backend is confirmed online, never silently split-brain writes into local IndexedDB on transient network/5xx errors
     if (detectedBackendMode === 'node') {
       if (err instanceof BackendUnavailableError || err instanceof TypeError) {
-        throw new Error('Koneksi ke server GALERIKU terputus sementara. Periksa jaringan lalu coba lagi.');
+        throw new Error('Koneksi ke server GALERI KAMERA terputus sementara. Periksa jaringan lalu coba lagi.');
       }
       throw err;
     }
@@ -166,7 +166,7 @@ export interface AuthContextHeaders {
 
 function buildHeaders(auth?: AuthContextHeaders, isJson = true): Record<string, string> {
   const headers: Record<string, string> = {
-    'X-Requested-With': 'GALERIKU',
+    'X-Requested-With': 'GALERI KAMERA',
   };
   if (isJson) {
     headers['Content-Type'] = 'application/json';
@@ -231,7 +231,7 @@ export async function logoutSession(scope: 'user' | 'admin' | 'all' = 'all'): Pr
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'GALERIKU',
+          'X-Requested-With': 'GALERI KAMERA',
         },
         body: JSON.stringify({ scope }),
       });
@@ -252,7 +252,7 @@ export async function registerUser(payload: {
       const res = await fetch(apiUrl('/api/auth/register'), {
         ...DEFAULT_FETCH_OPTS,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERIKU' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERI KAMERA' },
         body: JSON.stringify(payload),
       });
       return parseJsonOrThrow(res);
@@ -271,7 +271,7 @@ export async function loginUser(payload: {
       const res = await fetch(apiUrl('/api/auth/login'), {
         ...DEFAULT_FETCH_OPTS,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERIKU' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERI KAMERA' },
         body: JSON.stringify(payload),
       });
       return parseJsonOrThrow(res);
@@ -291,7 +291,7 @@ export async function loginUserWithGoogle(payload: {
       const res = await fetch(apiUrl('/api/auth/google'), {
         ...DEFAULT_FETCH_OPTS,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERIKU' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERI KAMERA' },
         body: JSON.stringify(payload),
       });
       return parseJsonOrThrow(res);
@@ -364,7 +364,7 @@ export async function requestPasswordReset(email: string): Promise<{
       const res = await fetch(apiUrl('/api/auth/forgot-password'), {
         ...DEFAULT_FETCH_OPTS,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERIKU' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERI KAMERA' },
         body: JSON.stringify({ email }),
       });
       return parseJsonOrThrow(res);
@@ -383,7 +383,7 @@ export async function resetPasswordWithCode(payload: {
       const res = await fetch(apiUrl('/api/auth/reset-password'), {
         ...DEFAULT_FETCH_OPTS,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERIKU' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERI KAMERA' },
         body: JSON.stringify(payload),
       });
       return parseJsonOrThrow(res);
@@ -399,7 +399,7 @@ export async function setupAdminPin(pin: string): Promise<{ token: string; role:
       const res = await fetch(apiUrl('/api/auth/admin/setup'), {
         ...DEFAULT_FETCH_OPTS,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERIKU' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERI KAMERA' },
         body: JSON.stringify({ pin }),
       });
       return parseJsonOrThrow(res);
@@ -414,7 +414,7 @@ export async function loginAdmin(pin: string): Promise<{ token: string; role: st
       const res = await fetch(apiUrl('/api/auth/admin'), {
         ...DEFAULT_FETCH_OPTS,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERIKU' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERI KAMERA' },
         body: JSON.stringify({ pin }),
       });
       return parseJsonOrThrow(res);
@@ -431,7 +431,7 @@ export async function loginAdminWithGoogleIdToken(
       const res = await fetch(apiUrl('/api/auth/admin/google-login'), {
         ...DEFAULT_FETCH_OPTS,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERIKU' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERI KAMERA' },
         body: JSON.stringify({ idToken }),
       });
       return parseJsonOrThrow(res);
@@ -669,7 +669,7 @@ export async function unlockAlbum(albumId: string, accessCode: string): Promise<
       const res = await fetch(apiUrl(`/api/albums/${encodeURIComponent(albumId)}/unlock`), {
         ...DEFAULT_FETCH_OPTS,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERIKU' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GALERI KAMERA' },
         body: JSON.stringify({ accessCode }),
       });
       return parseJsonOrThrow(res);
@@ -692,7 +692,25 @@ export async function deleteAlbum(albumId: string, auth: AuthContextHeaders): Pr
   );
 }
 
-// --- PHOTOS & BINARY UPLOAD ---
+// --- PUBLIC SHOWCASE & PHOTOS ---
+export async function fetchShowcase(): Promise<{
+  photos: PhotoItem[];
+  totalPhotos: number;
+  totalAlbums: number;
+}> {
+  return withFallback(
+    async () => {
+      const res = await fetch(apiUrl('/api/showcase'), {
+        ...DEFAULT_FETCH_OPTS,
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });
+      return parseJsonOrThrow(res);
+    },
+    () => browserBackend.getShowcase()
+  );
+}
+
 export async function fetchPhotos(
   options: {
     albumId?: string | null;

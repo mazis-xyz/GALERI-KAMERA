@@ -15,7 +15,7 @@ if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
-export const db = new Database(path.join(DATA_DIR, 'galeriku.db'));
+export const db = new Database(path.join(DATA_DIR, 'galerikamera.db'));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 db.pragma('busy_timeout = 5000');

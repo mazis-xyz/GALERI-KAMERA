@@ -72,7 +72,7 @@ export function PWAInstallButton({ variant = 'pill', onActionDone }: PWAInstallB
                     id="pwa-install-guide-title"
                     className="text-sm font-semibold text-stone-900 dark:text-stone-100"
                   >
-                    Pasang GALERIKU di Perangkat
+                    Pasang GALERI KAMERA di Perangkat
                   </h3>
                 </div>
                 <button
@@ -98,13 +98,13 @@ export function PWAInstallButton({ variant = 'pill', onActionDone }: PWAInstallB
                     Gulir ke bawah dan pilih <strong>Tambahkan ke Layar Utama</strong>.
                   </li>
                   <li>
-                    Ketuk <strong>Tambah</strong> — GALERIKU siap dibuka seperti aplikasi asli!
+                    Ketuk <strong>Tambah</strong> — GALERI KAMERA siap dibuka seperti aplikasi asli!
                   </li>
                 </ol>
               ) : (
                 <p className="text-xs text-stone-600 dark:text-neutral-300 leading-relaxed">
                   Buka menu browser Anda (ikon titik tiga di pojok kanan atas) lalu pilih{' '}
-                  <strong>Instal Aplikasi</strong> atau <strong>Tambahkan ke Layar Utama</strong> agar GALERIKU
+                  <strong>Instal Aplikasi</strong> atau <strong>Tambahkan ke Layar Utama</strong> agar GALERI KAMERA
                   bisa dibuka layar penuh dari beranda HP atau desktop.
                 </p>
               )}

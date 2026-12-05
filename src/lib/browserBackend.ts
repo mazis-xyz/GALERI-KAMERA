@@ -1,6 +1,7 @@
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
+  onAuthStateChanged,
   reauthenticateWithCredential,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -35,7 +36,7 @@ import type {
 } from '../types/gallery';
 import { firebaseAuth } from './firebase';
 
-const DB_NAME = 'galeriku-serverless-v1';
+const DB_NAME = 'galerikamera-serverless-v1';
 const DB_VERSION = 1;
 const STORE_STATE = 'state';
 const STORE_OBJECTS = 'objects';
@@ -389,7 +390,7 @@ async function buildInitialSeed(): Promise<GalleryDbState> {
     activityLogs: [],
     settings: {
       adminPinHash: null,
-      adminGoogleEmail: null,
+      adminGoogleEmail: (import.meta.env.VITE_ADMIN_GOOGLE_EMAIL || 'mohabdulazis89@gmail.com').trim().toLowerCase() || null,
       allowMemberUploads: true,
       requireAuthToView: false,
       samplesCleared: false,
@@ -439,7 +440,9 @@ async function readState(): Promise<GalleryDbState> {
       activityLogs: existing.activityLogs || [],
       settings: {
         adminPinHash: existing.settings?.adminPinHash ?? null,
-        adminGoogleEmail: existing.settings?.adminGoogleEmail ?? null,
+        adminGoogleEmail:
+          existing.settings?.adminGoogleEmail ??
+          ((import.meta.env.VITE_ADMIN_GOOGLE_EMAIL || 'mohabdulazis89@gmail.com').trim().toLowerCase() || null),
         allowMemberUploads: Boolean(existing.settings?.allowMemberUploads),
         requireAuthToView: Boolean(existing.settings?.requireAuthToView),
         samplesCleared: Boolean(existing.settings?.samplesCleared),
@@ -576,8 +579,27 @@ function mapFirebaseWriteError(err: unknown): Error {
 }
 
 async function getReadyFirebaseUser(): Promise<FirebaseUser | null> {
-  await firebaseAuth.authStateReady();
-  return firebaseAuth.currentUser;
+  if (firebaseAuth.currentUser) {
+    return firebaseAuth.currentUser;
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const unsubscribe = onAuthStateChanged(
+      firebaseAuth,
+      (user) => {
+        if (settled) return;
+        settled = true;
+        unsubscribe();
+        resolve(user);
+      },
+      () => {
+        if (settled) return;
+        settled = true;
+        unsubscribe();
+        resolve(firebaseAuth.currentUser);
+      }
+    );
+  });
 }
 
 async function isCurrentAdmin(state: GalleryDbState): Promise<boolean> {
@@ -1176,6 +1198,24 @@ export const browserBackend = {
       state.photos = state.photos.map((p) => (p.albumId === albumId ? { ...p, albumId: null } : p));
     }
     await writeState(state);
+  },
+
+  async getShowcase(): Promise<{ photos: PhotoItem[]; totalPhotos: number; totalAlbums: number }> {
+    const state = await readState();
+    const items = state.photos
+      .filter((p) => !p.deletedAt && p.mediaType !== 'video' && hasAlbumAccess(state, p.albumId, false))
+      .sort((a, b) => (b.takenAt || b.createdAt).localeCompare(a.takenAt || a.createdAt));
+
+    const totalAlbums = state.albums.filter((a) => !a.deletedAt && !a.isPrivate).length;
+    const photos = await Promise.all(
+      items.slice(0, 12).map((p) => serializePhoto(state, p, null, { isAdmin: false, userId: null }))
+    );
+
+    return {
+      photos,
+      totalPhotos: items.length,
+      totalAlbums,
+    };
   },
 
   async fetchPhotos(options: {

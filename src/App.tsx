@@ -79,6 +79,7 @@ import {
   fetchBreadcrumbs,
   fetchPhotos,
   fetchSessionState,
+  fetchShowcase,
   fetchWorkspaceDriveStatus,
   getWorkspaceEventsUrl,
   isNodeBackendAvailable,
@@ -114,12 +115,12 @@ export function App() {
   // Theme state
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return localStorage.getItem('galeriku-theme') === 'dark';
+    return localStorage.getItem('galerikamera-theme') === 'dark';
   });
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem('galeriku-theme', isDark ? 'dark' : 'light');
+    localStorage.setItem('galerikamera-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
 
   // Auth tokens, cookie-restored flags & user profile kept strictly in React memory (never persisted to localStorage)
@@ -164,7 +165,7 @@ export function App() {
   // Navigation & gallery state
   const [activeSection, setActiveSection] = useState<'gallery' | 'albums' | 'favorites'>('gallery');
   const [currentAlbumId, setCurrentAlbumId] = useState<string | null>(null);
-  const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([{ id: null, name: 'Galeriku' }]);
+  const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([{ id: null, name: 'Galeri Kamera' }]);
   const [albums, setAlbums] = useState<AlbumItem[]>([]);
   const [allAlbums, setAllAlbums] = useState<AlbumItem[]>([]);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
@@ -180,6 +181,10 @@ export function App() {
   const [dateTo, setDateTo] = useState('');
   const [filterBarOpen, setFilterBarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showcasePhotos, setShowcasePhotos] = useState<PhotoItem[]>([]);
+  const [showcaseTotalPhotos, setShowcaseTotalPhotos] = useState(0);
+  const [showcaseTotalAlbums, setShowcaseTotalAlbums] = useState(0);
+  const [showcaseLoading, setShowcaseLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
   // Drag & Drop Upload
@@ -401,6 +406,28 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!sessionHydrated || sharedView) return;
+    let active = true;
+    setShowcaseLoading(true);
+    fetchShowcase()
+      .then((res) => {
+        if (!active) return;
+        setShowcasePhotos(res.photos);
+        setShowcaseTotalPhotos(res.totalPhotos);
+        setShowcaseTotalAlbums(res.totalAlbums);
+      })
+      .catch(() => {
+        // Keep fallback showcase photos if showcase fetch fails
+      })
+      .finally(() => {
+        if (active) setShowcaseLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [sessionHydrated, sharedView, pageScreen, totalPhotos]);
+
   // Enforce privacy gate when enabled by admin or pending share invite (still allow viewing marketing landing page)
   useEffect(() => {
     if ((requireAuthToView || pendingShareToken) && !currentUser && !isAdmin && !sharedView) {
@@ -448,7 +475,7 @@ export function App() {
         activeSection === 'albums'
           ? fetchBreadcrumbs(currentAlbumId)
           : Promise.resolve([
-              { id: null, name: activeSection === 'favorites' ? 'Foto Favorit' : 'Galeriku' },
+              { id: null, name: activeSection === 'favorites' ? 'Foto Favorit' : 'Galeri Kamera' },
             ]),
       ]);
       if (requestId !== galleryRequestIdRef.current) return;
@@ -551,8 +578,11 @@ export function App() {
           );
         }
       })
-      .catch(() => {
+      .catch((err) => {
         lastSyncedDriveTokenRef.current = null;
+        if (!cancelled && err instanceof Error && err.message) {
+          showToast(err.message);
+        }
       });
 
     return () => {
@@ -737,7 +767,7 @@ export function App() {
   const currentAlbumName = useMemo(() => {
     if (sharedView) return sharedView.title;
     if (activeSection === 'favorites') return 'Foto Favorit';
-    if (activeSection === 'gallery') return 'Galeriku';
+    if (activeSection === 'gallery') return 'Galeri Kamera';
     if (!currentAlbumId) return 'Semua Album';
     return breadcrumbs[breadcrumbs.length - 1]?.name || 'Album';
   }, [sharedView, activeSection, currentAlbumId, breadcrumbs]);
@@ -752,12 +782,17 @@ export function App() {
     [photos]
   );
 
+  const landingShowcasePhotos = useMemo(
+    () => (imageOnlyPhotos.length > 0 ? imageOnlyPhotos : showcasePhotos),
+    [imageOnlyPhotos, showcasePhotos]
+  );
+
   const authSlideshowPhotos = useMemo<AuthSlideshowPhoto[]>(() => {
-    if (requireAuthToView && !currentUser && !isAdmin) return [];
     const items: AuthSlideshowPhoto[] = [];
     const seenUrls = new Set<string>();
+    const sourcePhotos = imageOnlyPhotos.length > 0 ? imageOnlyPhotos : showcasePhotos;
 
-    for (const p of imageOnlyPhotos) {
+    for (const p of sourcePhotos) {
       if (!p.url || seenUrls.has(p.url)) continue;
       seenUrls.add(p.url);
       items.push({
@@ -782,7 +817,7 @@ export function App() {
     }
 
     return items;
-  }, [imageOnlyPhotos, allAlbums, requireAuthToView, currentUser, isAdmin]);
+  }, [imageOnlyPhotos, showcasePhotos, allAlbums]);
 
   const canModifyPhoto = useCallback(
     (photo: PhotoItem) => Boolean(!sharedView && canEditPhotos && (isAdmin || photo.canManage)),
@@ -1134,7 +1169,7 @@ export function App() {
     await logoutSession('all').catch(() => {});
     // Clear any cached private media from PWA Cache Storage on logout
     if (typeof window !== 'undefined' && 'caches' in window) {
-      void window.caches.delete('galeriku-media-cache').catch(() => {});
+      void window.caches.delete('galerikamera-media-cache').catch(() => {});
     }
     setUserToken(null);
     setCurrentUser(null);
@@ -1184,10 +1219,10 @@ export function App() {
           isDark={isDark}
           canExploreDemo={!requireAuthToView && !pendingShareToken}
           isSignedIn={Boolean(currentUser || isAdmin)}
-          galleryPhotos={requireAuthToView && !currentUser && !isAdmin ? [] : imageOnlyPhotos}
-          totalPhotos={requireAuthToView && !currentUser && !isAdmin ? 0 : totalPhotos}
-          totalAlbums={requireAuthToView && !currentUser && !isAdmin ? 0 : allAlbums.length}
-          isLoadingGallery={!sessionHydrated || loading}
+          galleryPhotos={landingShowcasePhotos}
+          totalPhotos={imageOnlyPhotos.length > 0 ? totalPhotos : showcaseTotalPhotos}
+          totalAlbums={allAlbums.length > 0 ? allAlbums.length : showcaseTotalAlbums}
+          isLoadingGallery={!sessionHydrated || (loading && showcaseLoading)}
           onToggleTheme={() => setIsDark((v) => !v)}
           onOpenAuth={(mode) => {
             setAuthInitialMode(mode);
@@ -1368,7 +1403,7 @@ export function App() {
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-indigo-950/70 backdrop-blur-sm p-6 pointer-events-none">
           <div className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-indigo-300 bg-neutral-900/90 px-10 py-12 text-center text-white shadow-2xl">
             <UploadCloud className="w-12 h-12 text-indigo-400 mb-3 animate-bounce" />
-            <h2 className="text-lg font-bold">Lepaskan untuk Mengunggah ke GALERIKU</h2>
+            <h2 className="text-lg font-bold">Lepaskan untuk Mengunggah ke GALERI KAMERA</h2>
             <p className="mt-1 text-xs text-stone-300">
               Mendukung Foto (JPG, PNG, WebP) & Video (MP4, WebM, MOV)
             </p>
@@ -1416,7 +1451,7 @@ export function App() {
         onLogoutUser={handleLogoutUser}
       />
 
-      <main className="mx-auto max-w-7xl px-3 sm:px-6 pt-2.5 sm:pt-4">
+      <main className="w-full px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-4">
         {/* Shared Link Error */}
         {shareError && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/50 px-4 py-3 text-sm text-rose-700 dark:text-rose-200">
@@ -1437,7 +1472,7 @@ export function App() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                  Workspace Bersama GALERIKU
+                  Workspace Bersama GALERI KAMERA
                 </span>
                 <span className="rounded-md bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold text-white">
                   Peran:{' '}
@@ -1883,21 +1918,8 @@ export function App() {
         )}
 
         <footer className="mt-4 sm:mt-6 border-t border-stone-200/80 dark:border-neutral-800/80 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-neutral-400">
-          <span>© 2026 GALERIKU</span>
+          <span>© © 2026 GALERI KAMERA</span>
           <div className="flex items-center gap-2.5">
-            <a
-              href="/privacy.html"
-              className="hover:text-indigo-600 dark:hover:text-indigo-400 underline underline-offset-2 whitespace-nowrap"
-            >
-              Kebijakan Privasi
-            </a>
-            <span aria-hidden="true">·</span>
-            <a
-              href="/terms.html"
-              className="hover:text-indigo-600 dark:hover:text-indigo-400 underline underline-offset-2 whitespace-nowrap"
-            >
-              Ketentuan Layanan
-            </a>
           </div>
         </footer>
       </main>

@@ -4,7 +4,7 @@
       "emailPassword": true,
       "googleSignIn": {
         "authorizedRedirectUris": [
-          "https://galeriku-acc61.firebaseapp.com/__/auth/handler",
+          "https://galeri-kamera.firebaseapp.com/__/auth/handler",
           "http://localhost:3000",
           "http://localhost:3000/api/drive/oauth/callback"
         ]

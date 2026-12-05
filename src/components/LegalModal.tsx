@@ -25,7 +25,7 @@ export function LegalModal({ isOpen, initialTab = 'privacy', onClose }: LegalMod
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={tab === 'privacy' ? 'Kebijakan Privasi GALERIKU' : 'Ketentuan Layanan GALERIKU'}
+      aria-label={tab === 'privacy' ? 'Kebijakan Privasi GALERI KAMERA' : 'Ketentuan Layanan GALERI KAMERA'}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -42,7 +42,7 @@ export function LegalModal({ isOpen, initialTab = 'privacy', onClose }: LegalMod
               <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             )}
             <h2 className="font-editorial text-lg font-bold text-stone-900 dark:text-stone-100">
-              {tab === 'privacy' ? 'Kebijakan Privasi GALERIKU' : 'Ketentuan Layanan GALERIKU'}
+              {tab === 'privacy' ? 'Kebijakan Privasi GALERI KAMERA' : 'Ketentuan Layanan GALERI KAMERA'}
             </h2>
           </div>
           <button
@@ -93,7 +93,7 @@ export function LegalModal({ isOpen, initialTab = 'privacy', onClose }: LegalMod
                   1. Data yang Kami Simpan
                 </h3>
                 <p>
-                  Saat Anda mendaftar atau masuk ke GALERIKU, kami menyimpan nama tampilan, alamat email, foto profil (jika masuk dengan Google), daftar favorit Anda, serta kata sandi dalam bentuk hash terenkripsi satu arah.
+                  Saat Anda mendaftar atau masuk ke GALERI KAMERA, kami menyimpan nama tampilan, alamat email, foto profil (jika masuk dengan Google), daftar favorit Anda, serta kata sandi dalam bentuk hash terenkripsi satu arah.
                 </p>
               </section>
               <section className="space-y-1.5">
@@ -101,7 +101,7 @@ export function LegalModal({ isOpen, initialTab = 'privacy', onClose }: LegalMod
                   2. Penggunaan Izin Google Drive
                 </h3>
                 <p>
-                  GALERIKU hanya meminta ruang lingkup akses Google Drive terbatas (<code className="font-mono text-[11px]">drive.file</code>) untuk membuat folder album galeri, mengunggah salinan foto/video Anda, dan mengimpor media yang Anda pilih. Aplikasi tidak membaca atau mengubah berkas Drive pribadi Anda di luar folder GALERIKU.
+                  GALERI KAMERA hanya meminta ruang lingkup akses Google Drive terbatas (<code className="font-mono text-[11px]">drive.file</code>) untuk membuat folder album galeri, mengunggah salinan foto/video Anda, dan mengimpor media yang Anda pilih. Aplikasi tidak membaca atau mengubah berkas Drive pribadi Anda di luar folder GALERI KAMERA.
                 </p>
               </section>
               <section className="space-y-1.5">
@@ -124,14 +124,14 @@ export function LegalModal({ isOpen, initialTab = 'privacy', onClose }: LegalMod
           ) : (
             <>
               <p className="text-stone-500 dark:text-neutral-400">
-                Berlaku untuk seluruh pengguna & pengunjung GALERIKU
+                Berlaku untuk seluruh pengguna & pengunjung GALERI KAMERA
               </p>
               <section className="space-y-1.5">
                 <h3 className="font-semibold text-stone-900 dark:text-stone-100">
                   1. Penggunaan Galeri
                 </h3>
                 <p>
-                  GALERIKU ditujukan untuk menyimpan, mengkurasi, mengedit kolase, dan membagikan koleksi foto maupun video pribadi secara bertanggung jawab.
+                  GALERI KAMERA ditujukan untuk menyimpan, mengkurasi, mengedit kolase, dan membagikan koleksi foto maupun video pribadi secara bertanggung jawab.
                 </p>
               </section>
               <section className="space-y-1.5">

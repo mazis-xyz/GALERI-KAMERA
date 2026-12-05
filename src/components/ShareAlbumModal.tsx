@@ -71,7 +71,7 @@ export function ShareAlbumModal({
   const effectiveIsAdmin = isAdmin ?? Boolean(auth.adminToken);
   const canCreateShare = Boolean(isAuthenticated || effectiveIsAdmin || auth.userToken);
   const [targetAlbumId, setTargetAlbumId] = useState<string>(currentAlbumId || '');
-  const [title, setTitle] = useState(currentAlbumName || 'Kenangan GALERIKU');
+  const [title, setTitle] = useState(currentAlbumName || 'Kenangan GALERI KAMERA');
   const [mode, setMode] = useState<ShareMode>('gallery');
   const [assignedRole, setAssignedRole] = useState<ShareAssignedRole>('contributor');
   const [expiresIn, setExpiresIn] = useState<ShareExpiryOption>('7d');
@@ -86,7 +86,7 @@ export function ShareAlbumModal({
   useEffect(() => {
     if (!isOpen) return;
     setTargetAlbumId(currentAlbumId || '');
-    setTitle(currentAlbumName || 'Kenangan GALERIKU');
+    setTitle(currentAlbumName || 'Kenangan GALERI KAMERA');
     setAssignedRole('contributor');
     setError(null);
     setCreatedShare(null);
@@ -139,7 +139,7 @@ export function ShareAlbumModal({
           albumId: targetAlbumId || null,
           mode,
           assignedRole: effectiveIsAdmin ? assignedRole : assignedRole === 'admin' ? 'contributor' : assignedRole,
-          title: title.trim() || resolvedAlbumName || 'Kenangan GALERIKU',
+          title: title.trim() || resolvedAlbumName || 'Kenangan GALERI KAMERA',
           expiresIn,
         },
         auth
@@ -180,11 +180,11 @@ export function ShareAlbumModal({
     if (!createdShare || !navigator.share) return;
     try {
       await navigator.share({
-        title: `${createdShare.title} — GALERIKU`,
+        title: `${createdShare.title} — GALERI KAMERA`,
         text:
           createdShare.mode === 'flipbook'
-            ? `Buka Flipbook interaktif "${createdShare.title}" di GALERIKU`
-            : `Lihat galeri foto "${createdShare.title}" di GALERIKU`,
+            ? `Buka Flipbook interaktif "${createdShare.title}" di GALERI KAMERA`
+            : `Lihat galeri foto "${createdShare.title}" di GALERI KAMERA`,
         url: buildShareUrl(createdShare.token),
       });
     } catch {
@@ -288,7 +288,7 @@ export function ShareAlbumModal({
                       if (picked) {
                         setTitle(picked.name);
                       } else if (!nextId) {
-                        setTitle('Workspace GALERIKU');
+                        setTitle('Workspace GALERI KAMERA');
                       }
                     }}
                     rootLabel="Semua Foto Workspace"
