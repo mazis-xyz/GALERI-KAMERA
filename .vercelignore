@@ -1,0 +1,14 @@
+node_modules
+data
+dev-dist
+.aistudio
+.vercel
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.log
+server
+server.ts

@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+  }
+
+  .font-editorial {
+    font-family: 'Fraunces', 'Newsreader', Georgia, serif;
+    font-optical-sizing: auto;
+    font-variation-settings: 'SOFT' 45, 'WONK' 1;
+  }
+
+  .font-book {
+    font-family: 'Newsreader', Georgia, serif;
+    font-optical-sizing: auto;
+  }
+}
+
+/* Subtle hide scrollbar helper for horizontal strip controls */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* FlipHTML5-style 3D perspective stage */
+.flipbook-stage {
+  perspective: 2200px;
+}
+
+.flipbook-sheet {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.flipbook-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flipbook-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Safe area spacing on iOS / Android standalone PWA */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
