@@ -6,23 +6,55 @@ import {
   Download,
   Heart,
   Info,
+  Maximize2,
+  Minimize2,
   Pause,
   Pencil,
   Play,
+  Repeat,
+  Shuffle,
   SlidersHorizontal,
+  Timer,
   Trash2,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatFileSize } from '../lib/mediaUtils';
 import { useBodyScrollLock, useIsMobileViewport } from '../lib/scrollLock';
 import type { PhotoItem } from '../types/gallery';
 
+const LIGHTBOX_AUTO_PREFS_KEY = 'gk_lightbox_auto_prefs';
+const LIGHTBOX_SPEED_OPTIONS = [
+  { label: '2d', desc: 'Cepat', ms: 2000 },
+  { label: '4d', desc: 'Normal', ms: 4000 },
+  { label: '6d', desc: 'Santai', ms: 6000 },
+  { label: '10d', desc: 'Lambat', ms: 10000 },
+] as const;
+
+function loadLightboxAutoPrefs(): { intervalMs: number; loop: boolean; shuffle: boolean } {
+  try {
+    const raw = window.localStorage.getItem(LIGHTBOX_AUTO_PREFS_KEY);
+    if (!raw) return { intervalMs: 4000, loop: true, shuffle: false };
+    const parsed = JSON.parse(raw) as Partial<{ intervalMs: number; loop: boolean; shuffle: boolean }>;
+    const validMs = LIGHTBOX_SPEED_OPTIONS.some((o) => o.ms === parsed.intervalMs)
+      ? (parsed.intervalMs as number)
+      : 4000;
+    return {
+      intervalMs: validMs,
+      loop: typeof parsed.loop === 'boolean' ? parsed.loop : true,
+      shuffle: typeof parsed.shuffle === 'boolean' ? parsed.shuffle : false,
+    };
+  } catch {
+    return { intervalMs: 4000, loop: true, shuffle: false };
+  }
+}
+
 interface LightboxModalProps {
   photos: PhotoItem[];
   currentIndex: number | null;
+  initialAutoplay?: boolean;
   isAdmin: boolean;
   canEditPhotos?: boolean;
   canDownload?: boolean;
@@ -39,6 +71,7 @@ interface LightboxModalProps {
 export function LightboxModal({
   photos,
   currentIndex,
+  initialAutoplay = false,
   isAdmin,
   canEditPhotos = false,
   canDownload = false,
@@ -51,10 +84,19 @@ export function LightboxModal({
   onEditMeta,
   onDeletePhoto,
 }: LightboxModalProps) {
+  const initialAutoPrefs = useMemo(() => loadLightboxAutoPrefs(), []);
   const [infoOpen, setInfoOpen] = useState(false);
   const [slideshowPlaying, setSlideshowPlaying] = useState(false);
+  const [slideshowIntervalMs, setSlideshowIntervalMs] = useState<number>(initialAutoPrefs.intervalMs);
+  const [isLooping, setIsLooping] = useState<boolean>(initialAutoPrefs.loop);
+  const [isShuffle, setIsShuffle] = useState<boolean>(initialAutoPrefs.shuffle);
+  const [autoMenuOpen, setAutoMenuOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const visitedIndicesRef = useRef<Set<number>>(new Set());
 
   const touchStateRef = useRef<{
     startX: number;
@@ -83,18 +125,103 @@ export function LightboxModal({
   useBodyScrollLock(isOpen);
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        LIGHTBOX_AUTO_PREFS_KEY,
+        JSON.stringify({ intervalMs: slideshowIntervalMs, loop: isLooping, shuffle: isShuffle })
+      );
+    } catch {
+      // Ignore storage errors in private mode
+    }
+  }, [slideshowIntervalMs, isLooping, isShuffle]);
+
+  useEffect(() => {
     if (!isOpen) {
       setSlideshowPlaying(false);
       setInfoOpen(false);
+      setAutoMenuOpen(false);
       setZoomScale(1);
       setPanOffset({ x: 0, y: 0 });
+      visitedIndicesRef.current.clear();
+    } else if (initialAutoplay && photos.length > 1) {
+      visitedIndicesRef.current.clear();
+      setSlideshowPlaying(true);
     }
+  }, [isOpen, initialAutoplay, photos.length]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, [isOpen]);
 
   useEffect(() => {
     setZoomScale(1);
     setPanOffset({ x: 0, y: 0 });
   }, [currentIndex, isMobile]);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (!containerRef.current) return;
+    if (!document.fullscreenElement) {
+      containerRef.current.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
+    } else {
+      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
+    }
+  }, []);
+
+  const advanceSlide = useCallback(() => {
+    if (currentIndex === null || photos.length <= 1) {
+      setSlideshowPlaying(false);
+      return;
+    }
+    if (isShuffle) {
+      visitedIndicesRef.current.add(currentIndex);
+      let candidates: number[] = [];
+      for (let i = 0; i < photos.length; i++) {
+        if (!visitedIndicesRef.current.has(i)) {
+          candidates.push(i);
+        }
+      }
+      if (candidates.length === 0) {
+        if (!isLooping) {
+          setSlideshowPlaying(false);
+          return;
+        }
+        visitedIndicesRef.current.clear();
+        visitedIndicesRef.current.add(currentIndex);
+        candidates = Array.from({ length: photos.length }, (_, i) => i).filter((i) => i !== currentIndex);
+      }
+      const nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+      onChangeIndex(nextIdx);
+      return;
+    }
+
+    if (currentIndex + 1 < photos.length) {
+      onChangeIndex(currentIndex + 1);
+    } else if (isLooping) {
+      onChangeIndex(0);
+    } else {
+      setSlideshowPlaying(false);
+    }
+  }, [currentIndex, photos.length, isShuffle, isLooping, onChangeIndex]);
+
+  const handleToggleSlideshow = useCallback(() => {
+    if (photos.length <= 1 || currentIndex === null) return;
+    setSlideshowPlaying((prev) => {
+      if (!prev) {
+        if (zoomScale > 1) {
+          setZoomScale(1);
+          setPanOffset({ x: 0, y: 0 });
+        }
+        visitedIndicesRef.current.clear();
+        if (!isLooping && !isShuffle && currentIndex >= photos.length - 1) {
+          onChangeIndex(0);
+        }
+      }
+      return !prev;
+    });
+  }, [photos.length, currentIndex, zoomScale, isLooping, isShuffle, onChangeIndex]);
 
   useEffect(() => {
     if (!isOpen || currentIndex === null) return;
@@ -114,7 +241,13 @@ export function LightboxModal({
       if (dialogs.length > 1) return;
 
       if (e.key === 'Escape') {
-        onClose();
+        if (autoMenuOpen) {
+          setAutoMenuOpen(false);
+          return;
+        }
+        if (!document.fullscreenElement) {
+          onClose();
+        }
         return;
       }
       if (e.key === 'ArrowLeft' && currentIndex > 0) {
@@ -128,23 +261,57 @@ export function LightboxModal({
       if (e.key === 'i' || e.key === 'I') {
         setInfoOpen((v) => !v);
       }
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        handleToggleFullscreen();
+      }
+      if (e.key === 'p' || e.key === 'P' || e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        handleToggleSlideshow();
+      }
+      if (
+        e.key === ' ' &&
+        target?.tagName !== 'BUTTON' &&
+        target?.tagName !== 'A' &&
+        target?.tagName !== 'VIDEO'
+      ) {
+        e.preventDefault();
+        handleToggleSlideshow();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, currentIndex, photos.length, onChangeIndex, onClose]);
+  }, [
+    isOpen,
+    currentIndex,
+    photos.length,
+    autoMenuOpen,
+    onChangeIndex,
+    onClose,
+    handleToggleFullscreen,
+    handleToggleSlideshow,
+  ]);
 
-  // Auto-slideshow interval (4 seconds, pauses on videos or while zoomed)
+  // Auto-slideshow timeout (resets cleanly on each slide / speed change; videos advance via onEnded)
   useEffect(() => {
     if (!isOpen || !slideshowPlaying || currentIndex === null || !photo) return;
     if (photo.mediaType === 'video' || zoomScale > 1) return;
     if (photos.length <= 1) return;
 
-    const timer = window.setInterval(() => {
-      const nextIdx = currentIndex + 1 < photos.length ? currentIndex + 1 : 0;
-      onChangeIndex(nextIdx);
-    }, 4000);
-    return () => window.clearInterval(timer);
-  }, [isOpen, slideshowPlaying, currentIndex, photo, photos.length, zoomScale, onChangeIndex]);
+    const timer = window.setTimeout(() => {
+      advanceSlide();
+    }, slideshowIntervalMs);
+    return () => window.clearTimeout(timer);
+  }, [
+    isOpen,
+    slideshowPlaying,
+    currentIndex,
+    photo,
+    photos.length,
+    zoomScale,
+    slideshowIntervalMs,
+    advanceSlide,
+  ]);
 
   if (!isOpen || !photo || currentIndex === null) return null;
 
@@ -256,8 +423,13 @@ export function LightboxModal({
     }
   };
 
+  const activeSpeed =
+    LIGHTBOX_SPEED_OPTIONS.find((s) => s.ms === slideshowIntervalMs) ?? LIGHTBOX_SPEED_OPTIONS[1];
+  const isCountdownActive = slideshowPlaying && !isVideo && zoomScale <= 1 && photos.length > 1;
+
   return (
     <div
+      ref={containerRef}
       role="dialog"
       aria-modal="true"
       aria-label={`Pratinjau ${photo.title}`}
@@ -270,6 +442,12 @@ export function LightboxModal({
             <h2 className="truncate text-sm sm:text-base font-semibold">{photo.title}</h2>
             <p className="text-[11px] text-white/65 truncate">
               {currentIndex + 1} / {photos.length} · {photo.albumName || 'Galeri Utama'} · {formattedDate}
+              {slideshowPlaying &&
+                (isVideo
+                  ? ' · Auto (Lanjut setelah video)'
+                  : zoomScale > 1
+                    ? ' · Auto (Dijeda saat zoom)'
+                    : ` · Auto ${activeSpeed.label}${isShuffle ? ' · Acak' : ''}${isLooping ? ' ↻' : ''}`)}
             </p>
           </div>
 
@@ -318,20 +496,44 @@ export function LightboxModal({
                 <Pencil className="w-4 h-4" />
               </button>
             )}
-            {photos.length > 1 && !isVideo && (
-              <button
-                type="button"
-                title={slideshowPlaying ? 'Jeda Slideshow' : 'Putar Slideshow Otomatis'}
-                onClick={() => setSlideshowPlaying((v) => !v)}
-                className={`hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
-                  slideshowPlaying
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-white/10 hover:bg-white/20 text-white'
-                }`}
-              >
-                {slideshowPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              </button>
+            {photos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  title={slideshowPlaying ? 'Jeda Auto Mode (Space / P)' : 'Putar Auto Mode Slideshow (Space / P)'}
+                  onClick={handleToggleSlideshow}
+                  className={`hidden sm:inline-flex h-9 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium transition-colors ${
+                    slideshowPlaying
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-white/10 hover:bg-white/20 text-white'
+                  }`}
+                >
+                  {slideshowPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{slideshowPlaying ? 'Jeda' : 'Auto'}</span>
+                </button>
+                <button
+                  type="button"
+                  title="Pengaturan Auto Mode (kecepatan, ulangi, acak)"
+                  onClick={() => setAutoMenuOpen((v) => !v)}
+                  className={`hidden sm:inline-flex h-9 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors ${
+                    autoMenuOpen
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-white/10 hover:bg-white/20 text-white/85'
+                  }`}
+                >
+                  <Timer className="w-3.5 h-3.5" />
+                  <span className="font-mono text-[11px]">{activeSpeed.label}</span>
+                </button>
+              </>
             )}
+            <button
+              type="button"
+              title={isFullscreen ? 'Keluar Layar Penuh (F)' : 'Layar Penuh (F)'}
+              onClick={handleToggleFullscreen}
+              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
             <button
               type="button"
               title="Info & EXIF (I)"
@@ -398,6 +600,15 @@ export function LightboxModal({
             </button>
           </div>
         </div>
+        {isCountdownActive && (
+          <div className="h-[3px] w-full bg-white/10 overflow-hidden">
+            <div
+              key={`${currentIndex}-${slideshowIntervalMs}`}
+              className="auto-progress-bar h-full w-full bg-emerald-400"
+              style={{ animationDuration: `${slideshowIntervalMs}ms` }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Main Stage + Optional Info Drawer */}
@@ -432,6 +643,11 @@ export function LightboxModal({
               disablePictureInPicture={!canDownload}
               onContextMenu={(e) => {
                 if (!canDownload) e.preventDefault();
+              }}
+              onEnded={() => {
+                if (slideshowPlaying) {
+                  advanceSlide();
+                }
               }}
               playsInline
               autoPlay
@@ -468,6 +684,99 @@ export function LightboxModal({
             >
               <ChevronRight className="w-5 h-5" />
             </button>
+          )}
+
+          {/* Floating Popover: Auto Mode Settings */}
+          {autoMenuOpen && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute bottom-3 sm:bottom-auto sm:top-3 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-4 z-30 w-[calc(100%-1.5rem)] max-w-xs rounded-2xl border border-white/15 bg-neutral-900/95 p-3.5 shadow-2xl backdrop-blur-xl space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold flex items-center gap-1.5">
+                  <Timer className="w-3.5 h-3.5 text-emerald-400" />
+                  Pengaturan Auto Slideshow
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAutoMenuOpen(false)}
+                  className="text-white/60 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="text-[11px] text-white/60">Durasi Per Foto</div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {LIGHTBOX_SPEED_OPTIONS.map((opt) => {
+                    const selected = slideshowIntervalMs === opt.ms;
+                    return (
+                      <button
+                        key={opt.ms}
+                        type="button"
+                        onClick={() => setSlideshowIntervalMs(opt.ms)}
+                        className={`rounded-xl border py-2 px-1 text-center transition-colors ${
+                          selected
+                            ? 'border-emerald-400 bg-emerald-500/25 text-white'
+                            : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+                        }`}
+                      >
+                        <div className="text-xs font-semibold">{opt.label}</div>
+                        <div className="text-[10px] text-white/60">{opt.desc}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setIsLooping((v) => !v)}
+                  className={`w-full flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition-colors ${
+                    isLooping
+                      ? 'border-emerald-400/70 bg-emerald-500/15 text-white'
+                      : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    <Repeat className="w-3.5 h-3.5 text-emerald-400" />
+                    Ulangi Terus (Loop)
+                  </span>
+                  <span className={`text-[10px] font-semibold ${isLooping ? 'text-emerald-300' : 'text-white/50'}`}>
+                    {isLooping ? 'Aktif' : 'Mati'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    visitedIndicesRef.current.clear();
+                    setIsShuffle((v) => !v);
+                  }}
+                  className={`w-full flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition-colors ${
+                    isShuffle
+                      ? 'border-indigo-400/70 bg-indigo-500/20 text-white'
+                      : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    <Shuffle className="w-3.5 h-3.5 text-indigo-400" />
+                    Urutan Acak (Shuffle)
+                  </span>
+                  <span className={`text-[10px] font-semibold ${isShuffle ? 'text-indigo-300' : 'text-white/50'}`}>
+                    {isShuffle ? 'Aktif' : 'Mati'}
+                  </span>
+                </button>
+              </div>
+
+              <p className="text-[10px] text-white/50 text-center">
+                Video akan otomatis lanjut saat selesai. Tekan{' '}
+                <span className="font-mono text-white/75">Space</span> /{' '}
+                <span className="font-mono text-white/75">P</span> untuk mulai/jeda.
+              </p>
+            </div>
           )}
         </div>
 
@@ -599,18 +908,31 @@ export function LightboxModal({
             <span>Info</span>
           </button>
         )}
-        {photos.length > 1 && !isVideo && (
-          <button
-            type="button"
-            onClick={() => setSlideshowPlaying((v) => !v)}
-            aria-label="Slideshow"
-            className={`inline-flex h-11 min-w-[44px] flex-col items-center justify-center rounded-xl px-2.5 text-[10px] font-medium ${
-              slideshowPlaying ? 'bg-emerald-600 text-white' : 'bg-white/10 text-white'
-            }`}
-          >
-            {slideshowPlaying ? <Pause className="w-4 h-4 mb-0.5" /> : <Play className="w-4 h-4 mb-0.5" />}
-            <span>{slideshowPlaying ? 'Jeda' : 'Putar'}</span>
-          </button>
+        {photos.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={handleToggleSlideshow}
+              aria-label="Auto Mode Slideshow"
+              className={`inline-flex h-11 min-w-[44px] flex-col items-center justify-center rounded-xl px-2.5 text-[10px] font-medium ${
+                slideshowPlaying ? 'bg-emerald-600 text-white' : 'bg-white/10 text-white'
+              }`}
+            >
+              {slideshowPlaying ? <Pause className="w-4 h-4 mb-0.5" /> : <Play className="w-4 h-4 mb-0.5" />}
+              <span>{slideshowPlaying ? 'Jeda' : 'Auto'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAutoMenuOpen((v) => !v)}
+              aria-label="Pengaturan Auto Mode"
+              className={`inline-flex h-11 min-w-[44px] flex-col items-center justify-center rounded-xl px-2 text-[10px] font-medium ${
+                autoMenuOpen ? 'bg-emerald-600 text-white' : 'bg-white/10 text-white'
+              }`}
+            >
+              <Timer className="w-4 h-4 mb-0.5" />
+              <span className="font-mono">{activeSpeed.label}</span>
+            </button>
+          </>
         )}
         <button
           type="button"

@@ -67,3 +67,21 @@
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+/* Smooth GPU-accelerated countdown bar for Auto Mode (Lightbox & Flipbook) */
+@keyframes autoProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.auto-progress-bar {
+  transform-origin: left center;
+  animation-name: autoProgressFill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform;
+}

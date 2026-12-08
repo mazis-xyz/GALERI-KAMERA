@@ -9,6 +9,7 @@ import {
   Grid2X2,
   Grid3X3,
   Loader2,
+  Play,
   QrCode,
   SlidersHorizontal,
   Upload,
@@ -225,6 +226,7 @@ export function App() {
 
   // Modals
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxAutoplay, setLightboxAutoplay] = useState(false);
   const [editingPhoto, setEditingPhoto] = useState<PhotoItem | null>(null);
   const [editingPhotoMeta, setEditingPhotoMeta] = useState<PhotoItem | null>(null);
   const [editingAlbum, setEditingAlbum] = useState<AlbumItem | null>(null);
@@ -1245,6 +1247,7 @@ export function App() {
             const idx = photos.findIndex((p) => p.id === photo.id);
             setPageScreen('gallery');
             if (idx >= 0) {
+              setLightboxAutoplay(false);
               setLightboxIndex(idx);
             }
           }}
@@ -1508,6 +1511,19 @@ export function App() {
                   </button>
                 </>
               )}
+              {photos.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLightboxAutoplay(true);
+                    setLightboxIndex(0);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  Auto Slideshow
+                </button>
+              )}
               {photos.length > 0 && (
                 <button
                   type="button"
@@ -1667,6 +1683,22 @@ export function App() {
                   )}
                 </button>
               </>
+            )}
+
+            {/* Quick Auto Mode Slideshow */}
+            {!isAlbumDirectoryRoot && photos.length > 1 && (
+              <button
+                type="button"
+                title="Putar Slideshow Otomatis (Auto Mode)"
+                onClick={() => {
+                  setLightboxAutoplay(true);
+                  setLightboxIndex(0);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 sm:px-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Play className="w-3.5 h-3.5 shrink-0 fill-current" />
+                <span>Auto Slideshow</span>
+              </button>
             )}
 
             {/* Desktop Multi-select toggle */}
@@ -1880,6 +1912,7 @@ export function App() {
                   canSelect={canContribute}
                   onOpenPhoto={(photo) => {
                     const idx = photos.findIndex((p) => p.id === photo.id);
+                    setLightboxAutoplay(false);
                     setLightboxIndex(idx >= 0 ? idx : 0);
                   }}
                   onEditPhoto={(photo) => {
@@ -1992,12 +2025,16 @@ export function App() {
           <LightboxModal
             photos={photos}
             currentIndex={lightboxIndex}
+            initialAutoplay={lightboxAutoplay}
             isAdmin={isAdmin && !sharedView}
             canEditPhotos={canEditPhotos && !sharedView}
             canDownload={canDownload}
             canDelete={canDelete && !sharedView}
             canModifyPhoto={canModifyPhoto}
-            onClose={() => setLightboxIndex(null)}
+            onClose={() => {
+              setLightboxIndex(null);
+              setLightboxAutoplay(false);
+            }}
             onChangeIndex={setLightboxIndex}
             onToggleFavorite={handleToggleFavorite}
             onEditPhoto={(photo) => {

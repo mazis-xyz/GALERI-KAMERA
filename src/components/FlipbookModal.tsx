@@ -8,6 +8,8 @@ import {
   Palette,
   Pause,
   Play,
+  Repeat,
+  Timer,
   Volume2,
   VolumeX,
   X,
@@ -23,7 +25,33 @@ interface FlipbookModalProps {
   isOpen: boolean;
   title: string;
   photos: PhotoItem[];
+  initialAutoplay?: boolean;
   onClose: () => void;
+}
+
+const FLIPBOOK_AUTO_PREFS_KEY = 'gk_flipbook_auto_prefs';
+const FLIPBOOK_SPEED_OPTIONS = [
+  { label: '2d', desc: 'Cepat', ms: 2000 },
+  { label: '3.5d', desc: 'Normal', ms: 3500 },
+  { label: '5d', desc: 'Santai', ms: 5000 },
+  { label: '8d', desc: 'Lambat', ms: 8000 },
+] as const;
+
+function loadFlipbookAutoPrefs(): { intervalMs: number; loop: boolean } {
+  try {
+    const raw = window.localStorage.getItem(FLIPBOOK_AUTO_PREFS_KEY);
+    if (!raw) return { intervalMs: 3500, loop: true };
+    const parsed = JSON.parse(raw) as Partial<{ intervalMs: number; loop: boolean }>;
+    const validMs = FLIPBOOK_SPEED_OPTIONS.some((o) => o.ms === parsed.intervalMs)
+      ? (parsed.intervalMs as number)
+      : 3500;
+    return {
+      intervalMs: validMs,
+      loop: typeof parsed.loop === 'boolean' ? parsed.loop : true,
+    };
+  } catch {
+    return { intervalMs: 3500, loop: true };
+  }
 }
 
 interface BookTheme {
@@ -50,12 +78,16 @@ type BookPage =
   | { kind: 'photo'; photo: PhotoItem; index: number }
   | { kind: 'back'; title: string };
 
-export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalProps) {
+export function FlipbookModal({ isOpen, title, photos, initialAutoplay = false, onClose }: FlipbookModalProps) {
+  const initialAutoPrefs = useMemo(() => loadFlipbookAutoPrefs(), []);
   const [theme, setTheme] = useState<BookTheme>(BOOK_THEMES[0]);
   const [spreadIndex, setSpreadIndex] = useState(0);
   const [flipDirection, setFlipDirection] = useState<'next' | 'prev' | null>(null);
   const [zoom, setZoom] = useState(1);
   const [isAutoplay, setIsAutoplay] = useState(false);
+  const [autoplayIntervalMs, setAutoplayIntervalMs] = useState<number>(initialAutoPrefs.intervalMs);
+  const [isLooping, setIsLooping] = useState<boolean>(initialAutoPrefs.loop);
+  const [showAutoMenu, setShowAutoMenu] = useState(false);
   const [showThumbnails, setShowThumbnails] = useState(false);
   const [showThemes, setShowThemes] = useState(false);
   const [showMusicMenu, setShowMusicMenu] = useState(false);
@@ -116,8 +148,17 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
   const safeSpreadIdx = Math.min(spreadIndex, Math.max(0, spreads.length - 1));
   const currentSpread = spreads[safeSpreadIdx] || [];
   const flipTimerRef = useRef<number | null>(null);
-  const safeSpreadIdxRef = useRef(safeSpreadIdx);
-  safeSpreadIdxRef.current = safeSpreadIdx;
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        FLIPBOOK_AUTO_PREFS_KEY,
+        JSON.stringify({ intervalMs: autoplayIntervalMs, loop: isLooping })
+      );
+    } catch {
+      // Ignore storage errors in private mode
+    }
+  }, [autoplayIntervalMs, isLooping]);
 
   const scheduleFlipClear = useCallback(() => {
     if (flipTimerRef.current !== null) {
@@ -162,9 +203,12 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
       setIsAutoplay(false);
       setZoom(1);
       setSpreadIndex(0);
+      setShowAutoMenu(false);
       setShowMusicMenu(false);
       setShowThemes(false);
       setShowThumbnails(false);
+    } else if (initialAutoplay && spreads.length > 1) {
+      setIsAutoplay(true);
     }
     return () => {
       ambientMusic.stop();
@@ -173,7 +217,7 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
         flipTimerRef.current = null;
       }
     };
-  }, [isOpen]);
+  }, [isOpen, initialAutoplay, spreads.length]);
 
   // Sync fullscreen state when user exits fullscreen via Esc or browser UI
   useEffect(() => {
@@ -183,29 +227,63 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, [isOpen]);
 
-  // Autoplay timer (pure state updates without side effects inside updater)
+  // Auto Mode timer (setTimeout resets cleanly on manual flip or speed change)
   useEffect(() => {
-    if (!isOpen || !isAutoplay) return;
-    const id = window.setInterval(() => {
-      const curr = safeSpreadIdxRef.current;
-      if (curr >= spreads.length - 1) {
-        setIsAutoplay(false);
+    if (!isOpen || !isAutoplay || spreads.length <= 1) return;
+    const id = window.setTimeout(() => {
+      if (safeSpreadIdx >= spreads.length - 1) {
+        if (isLooping) {
+          goToSpread(0, 'prev');
+        } else {
+          setIsAutoplay(false);
+        }
         return;
       }
-      ambientMusic.playPageFlipSound();
-      setFlipDirection('next');
-      setSpreadIndex(curr + 1);
-      scheduleFlipClear();
-    }, 3600);
-    return () => window.clearInterval(id);
-  }, [isOpen, isAutoplay, spreads.length, scheduleFlipClear]);
+      goToSpread(safeSpreadIdx + 1, 'next');
+    }, autoplayIntervalMs);
+    return () => window.clearTimeout(id);
+  }, [isOpen, isAutoplay, safeSpreadIdx, spreads.length, autoplayIntervalMs, isLooping, goToSpread]);
 
-  // Keyboard navigation + Escape close
+  const handleToggleAutoplay = useCallback(() => {
+    if (spreads.length <= 1) return;
+    setIsAutoplay((prev) => {
+      if (!prev && safeSpreadIdx >= spreads.length - 1) {
+        goToSpread(0, 'prev');
+      }
+      return !prev;
+    });
+  }, [spreads.length, safeSpreadIdx, goToSpread]);
+
+  // Keyboard navigation + Escape close + Auto Mode toggle (A / P)
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.fullscreenElement) {
-        onClose();
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (showAutoMenu || showThemes || showMusicMenu || showThumbnails) {
+          setShowAutoMenu(false);
+          setShowThemes(false);
+          setShowMusicMenu(false);
+          setShowThumbnails(false);
+          return;
+        }
+        if (!document.fullscreenElement) {
+          onClose();
+        }
+        return;
+      }
+      if (e.key === 'a' || e.key === 'A' || e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        handleToggleAutoplay();
         return;
       }
       if (e.key === 'ArrowRight' || e.key === ' ') {
@@ -219,7 +297,17 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, nextSpread, prevSpread, onClose]);
+  }, [
+    isOpen,
+    nextSpread,
+    prevSpread,
+    handleToggleAutoplay,
+    onClose,
+    showAutoMenu,
+    showThemes,
+    showMusicMenu,
+    showThumbnails,
+  ]);
 
   // Sync music track & volume
   const handleSelectTrack = (id: AmbientTrackId) => {
@@ -227,14 +315,6 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
     ambientMusic.setVolume(musicVolume);
     ambientMusic.setMuted(isMuted);
     ambientMusic.start(id);
-  };
-
-  const handleToggleAutoplay = () => {
-    setIsAutoplay((prev) => {
-      const next = !prev;
-      // Optional gentle auto-start music when starting slideshow if currently off? Keep user control explicit or hint
-      return next;
-    });
   };
 
   const handleToggleFullscreen = () => {
@@ -369,6 +449,8 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
   };
 
   const activeTrack = AMBIENT_TRACKS.find((t) => t.id === trackId);
+  const activeSpeed =
+    FLIPBOOK_SPEED_OPTIONS.find((s) => s.ms === autoplayIntervalMs) ?? FLIPBOOK_SPEED_OPTIONS[1];
 
   return (
     <div
@@ -382,6 +464,7 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
             <h2 className="truncate text-sm sm:text-base font-semibold">{title || 'GALERI KAMERA Flipbook'}</h2>
             <p className="text-[11px] text-white/60 truncate">
               Lembar {safeSpreadIdx + 1} / {spreads.length} · {photos.length} Foto
+              {isAutoplay && ` · Auto ${activeSpeed.label}${isLooping ? ' ↻' : ''}`}
               {trackId !== 'off' && ` · ♪ ${activeTrack?.label}`}
             </p>
           </div>
@@ -394,6 +477,15 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
             <X className="w-4 h-4" />
           </button>
         </div>
+        {isAutoplay && spreads.length > 1 && (
+          <div className="h-[3px] w-full bg-white/10 overflow-hidden">
+            <div
+              key={`${safeSpreadIdx}-${autoplayIntervalMs}`}
+              className="auto-progress-bar h-full w-full bg-emerald-400"
+              style={{ animationDuration: `${autoplayIntervalMs}ms` }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Center 3D Flipbook Stage */}
@@ -553,6 +645,68 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
           </div>
         )}
 
+        {/* Floating Popover: Auto Mode Settings */}
+        {showAutoMenu && (
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-sm rounded-2xl border border-white/15 bg-neutral-900/95 p-3.5 shadow-2xl backdrop-blur-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold flex items-center gap-1.5">
+                <Timer className="w-3.5 h-3.5 text-emerald-400" />
+                Pengaturan Auto Mode Flipbook
+              </span>
+              <button type="button" onClick={() => setShowAutoMenu(false)} className="text-white/60 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-[11px] text-white/60">Kecepatan Balik Halaman</div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {FLIPBOOK_SPEED_OPTIONS.map((opt) => {
+                  const selected = autoplayIntervalMs === opt.ms;
+                  return (
+                    <button
+                      key={opt.ms}
+                      type="button"
+                      onClick={() => setAutoplayIntervalMs(opt.ms)}
+                      className={`rounded-xl border py-2 px-1 text-center transition-colors ${
+                        selected
+                          ? 'border-emerald-400 bg-emerald-500/25 text-white'
+                          : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">{opt.label}</div>
+                      <div className="text-[10px] text-white/60">{opt.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsLooping((v) => !v)}
+              className={`w-full flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition-colors ${
+                isLooping
+                  ? 'border-emerald-400/70 bg-emerald-500/15 text-white'
+                  : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+              }`}
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <Repeat className="w-3.5 h-3.5 text-emerald-400" />
+                Ulangi dari Sampul (Loop)
+              </span>
+              <span className={`text-[10px] font-semibold ${isLooping ? 'text-emerald-300' : 'text-white/50'}`}>
+                {isLooping ? 'Aktif' : 'Mati'}
+              </span>
+            </button>
+
+            <p className="text-[10px] text-white/50 text-center">
+              Pintasan keyboard: tekan <span className="font-mono text-white/75">A</span> atau{' '}
+              <span className="font-mono text-white/75">P</span> untuk mulai/jeda.
+            </p>
+          </div>
+        )}
+
         {/* Floating Drawer: Thumbnails */}
         {showThumbnails && (
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-2xl rounded-2xl border border-white/15 bg-neutral-900/95 p-3 shadow-2xl backdrop-blur-xl">
@@ -608,6 +762,7 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
           onClick={() => {
             setShowThemes(false);
             setShowMusicMenu(false);
+            setShowAutoMenu(false);
             setShowThumbnails((v) => !v);
           }}
           className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${showThumbnails ? 'bg-indigo-600 text-white' : 'hover:bg-white/10 text-white/85'}`}
@@ -621,6 +776,7 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
           onClick={() => {
             setShowThumbnails(false);
             setShowMusicMenu(false);
+            setShowAutoMenu(false);
             setShowThemes((v) => !v);
           }}
           className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${showThemes ? 'bg-indigo-600 text-white' : 'hover:bg-white/10 text-white/85'}`}
@@ -634,6 +790,7 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
           onClick={() => {
             setShowThumbnails(false);
             setShowThemes(false);
+            setShowAutoMenu(false);
             setShowMusicMenu((v) => !v);
           }}
           className={`inline-flex h-10 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-medium transition-colors ${
@@ -650,14 +807,31 @@ export function FlipbookModal({ isOpen, title, photos, onClose }: FlipbookModalP
 
         <button
           type="button"
-          title={isAutoplay ? 'Hentikan otomatis' : 'Putar otomatis'}
+          title={isAutoplay ? 'Hentikan Auto Mode (P)' : 'Mulai Auto Mode (P)'}
           onClick={handleToggleAutoplay}
           className={`inline-flex h-10 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-medium transition-colors ${
             isAutoplay ? 'bg-emerald-600 text-white' : 'hover:bg-white/10 text-white/85'
           }`}
         >
           {isAutoplay ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          <span className="hidden sm:inline">{isAutoplay ? 'Jeda' : 'Putar'}</span>
+          <span className="hidden sm:inline">{isAutoplay ? 'Jeda' : 'Auto'}</span>
+        </button>
+
+        <button
+          type="button"
+          title="Pengaturan Auto Mode (kecepatan & ulangi)"
+          onClick={() => {
+            setShowThumbnails(false);
+            setShowThemes(false);
+            setShowMusicMenu(false);
+            setShowAutoMenu((v) => !v);
+          }}
+          className={`inline-flex h-10 items-center justify-center gap-1 rounded-xl px-2 text-xs font-medium transition-colors ${
+            showAutoMenu ? 'bg-emerald-600 text-white' : 'hover:bg-white/10 text-white/80'
+          }`}
+        >
+          <Timer className="w-3.5 h-3.5" />
+          <span className="font-mono text-[11px]">{activeSpeed.label}</span>
         </button>
 
         <button
