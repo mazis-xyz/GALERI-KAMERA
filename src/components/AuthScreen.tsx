@@ -738,7 +738,7 @@ export function AuthScreen({
         )}
 
         <div className="flex items-center gap-2 text-stone-300 shrink-0">
-          <span className="hidden sm:inline">© 2026 GALERI KAMERA by Moh Abdul Azis by Moh Abdul Azis</span>
+          <span className="hidden sm:inline">© 2026 GALERI KAMERA</span>
           <span aria-hidden="true" className="hidden sm:inline">·</span>
           <a
             href="/privacy.html"
