@@ -11,7 +11,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "start": "tsx server.ts"
+    "start": "tsx server.ts",
+    "cf:deploy": "vite build && npx wrangler pages deploy dist --project-name=galeri-kamera"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
